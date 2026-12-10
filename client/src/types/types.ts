@@ -2,12 +2,15 @@ import type { ReactNode } from "react";
 
 // Única fuente de verdad de los tipos del proyecto.
 
-// Datos del usuario tal como los devuelve la API (/users/me).
+// Única forma de la persona en el front end, tal como la devuelve la API.
+// `email` solo llega en las respuestas dirigidas a su dueño (registro,
+// inicio de sesión, /users/me y las actualizaciones del perfil).
 export interface UserData {
   _id: string;
   name: string;
   about: string;
   avatar: string;
+  email?: string;
 }
 
 // Datos de una tarjeta tal como los devuelve la API (/cards).

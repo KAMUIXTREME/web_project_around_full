@@ -34,27 +34,25 @@ function App(): React.JSX.Element {
   const [isCheckingToken, setIsCheckingToken] = useState<boolean>(() =>
     Boolean(getToken())
   );
-  const [userEmail, setUserEmail] = useState<string>("");
   const [isAuthLoading, setIsAuthLoading] = useState<boolean>(false);
   const [isInfoTooltipOpen, setIsInfoTooltipOpen] = useState<boolean>(false);
   const [isAuthSuccess, setIsAuthSuccess] = useState<boolean>(false);
 
   const navigate = useNavigate();
 
-  // Al montar: si hay un token guardado, se comprueba con /users/me de la
-  // API de autenticación. Mientras tanto isCheckingToken = true, así que
+  // Al montar: si hay un token guardado, una sola petición a GET /users/me
+  // sirve para dos cosas a la vez: validar el token y obtener el perfil
+  // completo (con el email). Mientras tanto isCheckingToken = true, así que
   // ProtectedRoute espera en lugar de mandar al usuario a /signin.
   useEffect(() => {
-    const token = getToken();
-
-    if (!token) {
+    if (!getToken()) {
       return;
     }
 
     (async () => {
       try {
-        const { email } = await auth.checkToken(token);
-        setUserEmail(email);
+        const userData = await api.getUserInfo();
+        setCurrentUser(userData);
         setIsLoggedIn(true);
       } catch (error) {
         // Token inválido o caducado: se borra y el usuario queda como visitante.
@@ -66,8 +64,8 @@ function App(): React.JSX.Element {
     })();
   }, []);
 
-  // Datos del usuario y tarjetas de la API propia: se piden una sola vez,
-  // cuando la sesión queda iniciada (al montar, si el token es válido).
+  // Las tarjetas del usuario se piden cuando la sesión queda iniciada. El
+  // perfil ya llegó con /users/me o con la respuesta de /signin.
   useEffect(() => {
     if (!isLoggedIn) {
       return;
@@ -75,11 +73,7 @@ function App(): React.JSX.Element {
 
     (async () => {
       try {
-        const [userData, initialCards] = await Promise.all([
-          api.getUserInfo(),
-          api.getInitialCards(),
-        ]);
-        setCurrentUser(userData);
+        const initialCards = await api.getInitialCards();
         setCards(initialCards);
       } catch (error) {
         console.error(error);
@@ -105,9 +99,9 @@ function App(): React.JSX.Element {
   const handleLogin = async (credentials: AuthCredentials): Promise<void> => {
     setIsAuthLoading(true);
     try {
-      const token = await auth.authorize(credentials);
+      const { token, user } = await auth.authorize(credentials);
       setToken(token);
-      setUserEmail(credentials.email);
+      setCurrentUser(user);
       setIsLoggedIn(true);
       navigate("/", { replace: true });
     } catch (error) {
@@ -120,9 +114,9 @@ function App(): React.JSX.Element {
   };
 
   const handleSignOut = (): void => {
+    // Se borran el token y también los datos del usuario.
     removeToken();
     setIsLoggedIn(false);
-    setUserEmail("");
     setCurrentUser(null);
     setCards([]);
     setPopup(null);
@@ -234,7 +228,7 @@ function App(): React.JSX.Element {
       <div className="page__content">
         <Header
           isLoggedIn={isLoggedIn}
-          email={userEmail}
+          email={currentUser?.email ?? ""}
           onSignOut={handleSignOut}
         />
         <Routes>
