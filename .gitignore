@@ -1,24 +1,21 @@
-# Dependencies
-node_modules/
-client/node_modules/
-server/node_modules/
+# Dependencias
+node_modules
 
-# Build output
-dist/
-client/dist/
+# Builds
+dist
+dist-ssr
 
-# Local env files
+# Logs
+logs
+*.log
+npm-debug.log*
+
+# Variables de entorno
 .env
-.env.local
-.env.*.local
-
-# Editor
-.vscode/
-.idea/
-
-# OS
-.DS_Store
-Thumbs.db
-
-# Vite
 *.local
+
+# Sistema y editores
+.DS_Store
+.idea
+.vscode/*
+!.vscode/extensions.json
