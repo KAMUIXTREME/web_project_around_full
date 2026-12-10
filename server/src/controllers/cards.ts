@@ -43,7 +43,10 @@ export const createCard = async (req: Request, res: Response) => {
   res.status(201).send(withIsLiked(card, userId));
 };
 
-export const deleteCard = async (req: Request<{ id: string }>, res: Response) => {
+export const deleteCard = async (
+  req: Request<{ id: string }>,
+  res: Response,
+) => {
   const userId = req.user?._id;
   const card = await findOwnCard(req.params.id, userId);
 
