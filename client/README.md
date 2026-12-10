@@ -1,14 +1,16 @@
-# Around the U.S. (React)
+# Alrededor de los EE. UU.: front end (React)
 
-Migración a React + TypeScript de la página "Alrededor de los EE.UU.": el
-perfil de un explorador y una galería de lugares de Estados Unidos. En este
-sprint el proyecto se conecta a la API real de TripleTen, usa Context para el
-usuario actual y levanta el estado al componente `App`.
+Front end de React + TypeScript (Vite) de "Alrededor de los EE. UU.". Todas las
+peticiones van a la API propia del proyecto: la dirección sale de la variable
+`VITE_API_URL` (ver `.env.example`) y el token viaja en el encabezado
+`Authorization` de cada petición, salvo en el registro y el inicio de sesión.
+
+Desplegado en https://around-client-ten.vercel.app.
 
 ## Funcionalidad
 
-- Al montar `App` se piden una sola vez los datos del usuario y las tarjetas
-  (`api.getUserInfo()` y `api.getInitialCards()`).
+- Con un token guardado, `GET /users/me` valida la sesión y trae el perfil;
+  después se piden las tarjetas propias (`api.getInitialCards()`).
 - **Editar perfil** (formulario controlado): los campos se rellenan con los
   datos actuales del usuario y se guardan con `handleUpdateUser`.
 - **Cambiar foto de perfil** (formulario no controlado con `useRef`): se guarda

@@ -1,23 +1,22 @@
-# Alrededor de los EE. UU. (Around the U.S.): proyecto completo
+# Alrededor de los EE. UU. (Around the U.S.): proyecto full stack
 
-Proyecto 15 del programa de Desarrollo Web de TripleTen: **autenticación y conexión con la API propia**.
+Proyecto 16 del programa de Desarrollo Web de TripleTen: **despliegue full stack**.
 
-Este repositorio reúne las dos mitades de "Alrededor de los EE. UU.":
+"Alrededor de los EE. UU." es una galería de lugares: cada persona crea su cuenta, edita su perfil y su avatar, agrega y elimina tarjetas con fotos y les da "me gusta". Con este sprint el proyecto queda terminado: autenticación en el servidor propio, datos que le pertenecen a cada cuenta y una dirección pública.
 
-- `client/`: la aplicación de React + TypeScript (Vite). Es una galería de lugares con tarjetas, "me gusta", perfil editable y avatar.
-- `server/`: la API REST de Express + TypeScript + MongoDB (Mongoose) que guarda usuarios y tarjetas.
+## Despliegues
 
-En este sprint el front end deja la API de TripleTen y usa la API propia. Además, se agregan el **registro**, el **inicio de sesión** y el **cierre de sesión** con la API de autenticación de TripleTen.
+- **Front end:** https://around-client-ten.vercel.app
+- **API:** https://around-api-theta.vercel.app (estado: [`/health`](https://around-api-theta.vercel.app/health))
 
 ## Funcionalidad
 
-- Registro (`/signup`) e inicio de sesión (`/signin`) con validación de formularios.
-- Ventana modal `InfoTooltip` con el resultado del registro y los errores del inicio de sesión.
-- La ruta `/` está protegida con `ProtectedRoute`. Un visitante termina en `/signin` desde cualquier ruta, y un usuario con sesión que abre `/signin` o `/signup` vuelve a `/`.
-- El token (JWT) se guarda en `localStorage` con la clave `jwt`. Al recargar la página se comprueba con `/users/me` y la sesión se restaura sin pasar por `/signin`. Mientras llega esa respuesta se muestra un indicador de carga.
-- El encabezado cambia según la sesión. El visitante ve un enlace a «Regístrate» o «Iniciar sesión». El usuario con sesión ve su email y «Cerrar sesión», y en móvil esos datos van dentro de un menú hamburguesa.
-- Cerrar sesión borra el token y devuelve la aplicación al estado de visitante.
-- La funcionalidad anterior se conserva y ahora pasa por la API propia (`http://localhost:3001`): cargar tarjetas y perfil, editar perfil y avatar, agregar y eliminar tarjetas, y dar y quitar «me gusta».
+- **Registro** (`POST /signup`) con correo y contraseña. El perfil empieza con valores por defecto: "Jacques Cousteau", "Explorador" y un avatar.
+- **Inicio de sesión** (`POST /signin`): la API devuelve un JWT que vale 7 días y los datos de la cuenta. El front end lo guarda en `localStorage` y lo manda en el encabezado `Authorization: Bearer <token>` de cada petición.
+- **Sesión persistente:** al recargar la página, una sola petición a `GET /users/me` valida el token y trae el perfil completo.
+- **Perfil:** editar el nombre, la descripción y el avatar.
+- **Tarjetas:** agregar, eliminar y dar o quitar "me gusta". Cada cuenta ve solo sus propias tarjetas, de la más reciente a la más antigua.
+- **Cerrar sesión** borra el token y los datos del usuario.
 
 ## Capturas
 
@@ -31,66 +30,76 @@ En este sprint el front end deja la API de TripleTen y usa la API propia. Ademá
 
 ## Tecnologías y técnicas
 
-- **Front end:** React 19, TypeScript, Vite, React Router (`BrowserRouter`, `Routes`, `Navigate`, `useNavigate`, `useLocation`, `Link`), Context API (`CurrentUserContext`), un hook propio de validación (`useFormValidation`), CSS con la metodología BEM y diseño adaptable.
-- **Back end:** Node.js, Express 5, TypeScript, MongoDB con Mongoose, `cors`.
-- **Autenticación:** API de TripleTen (`https://se-register-api.en.tripleten-services.com/v1`) con JWT. Todas sus peticiones están en `client/src/utils/auth.ts` y se llaman desde `App.tsx`.
+- **Front end:** React 19, TypeScript, Vite, React Router, Context API (`CurrentUserContext`), un hook propio de validación de formularios, CSS con BEM y diseño adaptable.
+- **Back end:** Node.js, Express 5, TypeScript, MongoDB con Mongoose.
+- **Autenticación:** contraseñas con hash de `bcrypt` y tokens JWT (`jsonwebtoken`) firmados con una clave que vive en `.env`.
+- **Autorización:** un middleware que verifica el JWT protege todas las rutas salvo `/signup` y `/signin`. Antes de borrar una tarjeta o cambiar sus "me gusta", la API comprueba que exista (`404`) y después que sea de quien la pide (`403`).
+- **Privacidad:** los controladores nombran los campos que devuelven: el hash no sale nunca, y el correo solo lo ve su dueño.
+- **Defensas:** limitadores de peticiones separados para `POST /signin` y `POST /signup` (`express-rate-limit`), validación en el servidor y manejo de errores centralizado.
+- **Despliegue:** MongoDB Atlas (plan gratuito) y dos proyectos de Vercel (plan Hobby) creados desde este repositorio, uno con el Root Directory en `server` y otro en `client`.
 
 ## Estructura
 
 ```
 web_project_around_full/
-├── client/                 # React (puerto 3000)
-│   ├── index.html
+├── client/                    # React + Vite
+│   ├── .env.example           # VITE_API_URL
+│   ├── vercel.json            # cualquier ruta devuelve index.html
 │   └── src/
-│       ├── main.tsx        # BrowserRouter
-│       ├── index.css
-│       ├── blocks/         # CSS por bloque (BEM), incluidos auth.css y preloader.css
-│       ├── components/
-│       │   ├── App.tsx     # estado, rutas y TODAS las peticiones
-│       │   ├── Header/  Footer/  Main/ (Card, Popup, EditProfile, EditAvatar, NewCard, ImagePopup, RemoveCard)
-│       │   ├── Login/  Register/  ProtectedRoute/  InfoTooltip/  Preloader/
-│       ├── contexts/CurrentUserContext.tsx
-│       ├── hooks/useFormValidation.ts
-│       ├── images/
+│       ├── components/App.tsx # estado, rutas y peticiones
+│       ├── types/types.ts     # un solo tipo para la persona (UserData)
 │       └── utils/
-│           ├── api.ts      # API propia (http://localhost:3001)
-│           ├── auth.ts     # register, authorize, checkToken
-│           └── token.ts    # getToken / setToken / removeToken (localStorage)
-├── server/                 # Express (puerto 3001)
-│   └── src/ (app.ts, routes/, controllers/, models/, middleware/)
-├── .gitignore
-└── package.json            # install:all, dev:server, dev:client
+│           ├── constants.ts   # API_URL (import.meta.env.VITE_API_URL)
+│           ├── api.ts         # perfil y tarjetas, con el token en cada petición
+│           ├── auth.ts        # /signup y /signin
+│           └── token.ts       # localStorage
+├── server/                    # Express + Mongoose
+│   ├── .env.example           # MONGO_URI, PORT, JWT_SECRET, CLIENT_ORIGIN
+│   └── src/
+│       ├── app.ts             # /health, /signup, /signin, auth y rutas
+│       ├── config.ts          # lee las variables de .env
+│       ├── controllers/       # users.ts (createUser, login...) y cards.ts
+│       ├── middleware/        # auth.ts, limiters.ts, error-handler.ts
+│       ├── models/            # user.ts y card.ts
+│       ├── routes/
+│       └── utils/http-error.ts
+└── package.json               # install:all, dev:server, dev:client, build:*
 ```
 
-## Cómo ejecutarlo
+## Cómo ejecutarlo en tu computadora
 
-Requisitos: Node.js 20 o superior, y MongoDB corriendo en `mongodb://127.0.0.1:27017`.
+Requisitos: Node.js 20 o superior y MongoDB corriendo en `mongodb://127.0.0.1:27017`.
 
 ```bash
-npm run install:all     # instala client/ y server/
-npm run dev:server      # API en http://localhost:3001 (necesita MongoDB)
-npm run dev:client      # React en http://localhost:3000
+npm run install:all
+cp server/.env.example server/.env   # y genera tu JWT_SECRET:
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'));"
+cp client/.env.example client/.env
+npm run dev:server   # API en http://localhost:3001
+npm run dev:client   # React en http://localhost:3000
 ```
 
 Corre cada comando `dev` en su propia terminal.
 
-> La API todavía usa el middleware temporal que pone `req.user._id`. En la base de datos `aroundb` tiene que existir un usuario con ese `_id` (está en `server/src/app.ts`). Si no existe, `GET /users/me` responde 404 y el perfil no carga.
+## API
 
-## Decisiones
+| Ruta | Token | Respuesta correcta | Errores |
+| --- | --- | --- | --- |
+| `GET /health` | no | `{ "status": "ok" }` | — |
+| `POST /signup` | no | `201` `_id`, `email`, `name`, `about`, `avatar` | 400, 409, 429 |
+| `POST /signin` | no | `token` y `user` | 400, 401, 429 |
+| `GET /users` | sí | nombre, descripción y avatar de cada persona | 401 |
+| `GET /users/me` | sí | perfil propio (con email) | 401, 404 |
+| `GET /users/:id` | sí | perfil (email solo si es el tuyo) | 400, 401, 404 |
+| `PATCH /users/me` | sí | perfil actualizado | 400, 401 |
+| `PATCH /users/me/avatar` | sí | perfil actualizado | 400, 401 |
+| `GET /cards` | sí | tus tarjetas, de la más reciente a la más antigua | 401 |
+| `POST /cards` | sí | `201` tarjeta creada | 400, 401 |
+| `DELETE /cards/:id` | sí | tarjeta borrada | 400, 401, 403, 404 |
+| `PUT /cards/:id/likes` | sí | tarjeta con el "me gusta" | 400, 401, 403, 404 |
+| `DELETE /cards/:id/likes` | sí | tarjeta sin el "me gusta" | 400, 401, 403, 404 |
 
-- **Dos APIs con papeles separados.** La API propia (`utils/api.ts`) da las tarjetas y el perfil, sin token fijo ni encabezado `authorization`. La API de TripleTen (`utils/auth.ts`) solo atiende `/signup`, `/signin` y `/users/me`. Esa última es la única petición con `Authorization: Bearer <token>`.
-- **CORS en el servidor.** `app.use(cors({ origin: "http://localhost:3000" }))` va antes de las rutas, así el navegador deja que el front end lea las respuestas de la API.
-- **Comprobación del token sin parpadeo.** `isCheckingToken` empieza en `true` cuando hay un token guardado. Mientras dura la comprobación, `ProtectedRoute` y las páginas `/signin` y `/signup` muestran un `Preloader` en lugar de redirigir.
-- **Las peticiones viven en App.** `Login` y `Register` solo guardan su estado (`email` y `password`) y entregan los datos a `App` por props.
-- **Perfil y tarjetas, una sola vez.** Se piden cuando la sesión queda iniciada: al montar, si el token es válido, o justo después del login.
-- La API devuelve las tarjetas más nuevas primero (`sort({ createdAt: -1 })`), igual que se muestran al agregarlas.
-- La validación de "Acerca de mí" del cliente se alineó con el modelo del servidor (máximo 30 caracteres).
-
-## Seguridad (análisis)
-
-- **Contenido de los usuarios.** Los nombres, la descripción, los títulos de las tarjetas y el email se muestran como texto con JSX (`{currentUser.name}`). React escapa ese contenido, y el proyecto no usa `dangerouslySetInnerHTML` ni `innerHTML`, así que un texto con `<script>` no se ejecuta.
-- **Dónde se guarda el token.** El JWT está en `localStorage` porque así lo pide el proyecto. Es cómodo, pero cualquier script que corra en la página puede leerlo, así que una vulnerabilidad XSS permitiría robarlo. La alternativa más segura es una cookie `httpOnly` (y `Secure`, `SameSite`) que pone el servidor y que JavaScript no puede leer. Eso se implementará en el próximo sprint, cuando la autenticación pase al back end propio.
-- **Pendiente en el servidor.** La API todavía identifica al usuario con un `_id` fijo, y cualquiera puede borrar cualquier tarjeta. En el próximo sprint se protegerán las rutas con autenticación y se comprobará el dueño de cada tarjeta en el servidor.
+Las respuestas de error traen solo el campo `message`. Un `500` responde "Ha ocurrido un error en el servidor", y el detalle queda en los registros del servidor.
 
 ## Autor
 
