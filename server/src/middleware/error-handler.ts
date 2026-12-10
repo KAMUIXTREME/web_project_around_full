@@ -1,11 +1,14 @@
 import type { Request, Response, NextFunction } from 'express';
 
+type AppError = Error & { statusCode?: number; status?: number };
+
 export const notFoundHandler = (_req: Request, res: Response): void => {
   res.status(404).send({ message: 'Recurso solicitado no encontrado' });
 };
 
+// Único lugar donde se responden los errores de toda la API.
 export const errorHandler = (
-  err: Error & { statusCode?: number },
+  err: AppError,
   _req: Request,
   res: Response,
   _next: NextFunction,
@@ -13,7 +16,9 @@ export const errorHandler = (
   // Registramos el error en el servidor para poder depurarlo
   console.error(err);
 
-  let { statusCode = 500 } = err;
+  // statusCode lo ponemos nosotros; status lo trae, por ejemplo,
+  // express.json() cuando el cuerpo no es un JSON válido.
+  let statusCode = err.statusCode ?? err.status ?? 500;
 
   // Los errores de validación y de casteo de Mongoose son culpa del cliente (400)
   if (err.name === 'ValidationError' || err.name === 'CastError') {
